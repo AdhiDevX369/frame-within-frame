@@ -20,5 +20,8 @@
     "infinite-zoom",
     "scrollytelling"
   ],
-  "icon": "./.claude-plugin/icon.jpg"
+  "icon": "./.claude-plugin/icon.jpg",
+  "supportUrl": "https://github.com/AdhiDevX369/frame-within-frame/issues",
+  "documentationUrl": "https://adithyabandara.medium.com/i-built-a-website-you-walk-into-five-ai-images-one-scroll-no-video-a748a6cdccec",
+  "privacyPolicyUrl": "https://github.com/AdhiDevX369/frame-within-frame/blob/main/directory/frame-within-frame/README.md#data-and-privacy"
 }

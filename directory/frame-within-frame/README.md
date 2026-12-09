@@ -15,3 +15,14 @@ This edition is instructions only. When you use it, Claude writes the small help
 Ask for a scroll website "where you walk into the picture", or say "use frame-within-frame to build ...".
 
 Guide: https://adithyabandara.medium.com/i-built-a-website-you-walk-into-five-ai-images-one-scroll-no-video-a748a6cdccec
+
+## Data and privacy
+
+- **Sent off-platform:** your image prompts and the images being extended are sent to OpenRouter (https://openrouter.ai), which routes them to Google's Nano Banana 3 model, using your own OpenRouter API key. OpenRouter's privacy policy and terms apply: https://openrouter.ai/privacy and https://openrouter.ai/terms
+- **Your API key** stays in a `.env` file on your machine and is sent only to openrouter.ai. The skill never asks you to paste it into a chat.
+- **Nothing else** leaves your machine. This plugin has no server of its own and the author collects and retains no data.
+- **No personal data** is read or stored by the plugin.
+
+## Support
+
+Open an issue: https://github.com/AdhiDevX369/frame-within-frame/issues
