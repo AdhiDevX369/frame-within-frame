@@ -1,0 +1,7 @@
+# Style preamble used in the VESPERA reference build
+
+Reuse it word for word at the top of every prompt, or write your own in the same shape.
+
+```text
+Cinematic night fashion editorial photograph for a luxury womenswear house. Shot on 35mm motion picture film, Kodak Vision3 500T, anamorphic feel, deep inky off-black shadows, warm tungsten practical light against cool blue-green ambient, gentle halation on highlights, fine film grain, shallow depth of field, photoreal skin and fabric texture. The model is a tall woman with a sleek low dark bun and a calm, unsmiling expression. No text, no logos, no watermark, no borders.
+```
