@@ -28,6 +28,12 @@ In Claude Code:
 /plugin install frame-within-frame@frame-within-frame
 ```
 
+Or in one step (Claude Code 2.1.275+):
+
+```
+/plugin install frame-within-frame --marketplace AdhiDevX369/frame-within-frame
+```
+
 Or copy the two folders under `plugins/frame-within-frame/skills/` into
 `~/.claude/skills/`.
 

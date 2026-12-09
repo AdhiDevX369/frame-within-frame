@@ -10,8 +10,10 @@
       "name": "frame-within-frame",
       "source": "./plugins/frame-within-frame",
       "description": "frame-within-frame: generate scenes that hide inside each other with Nano Banana 3 (OpenRouter) and fly through them on scroll, plus the scroll-craft design skill it builds on.",
-      "version": "0.1.0",
-      "author": { "name": "AdhiDevX369" },
+      "version": "0.1.1",
+      "author": {
+        "name": "AdhiDevX369"
+      },
       "license": "MIT"
     }
   ]
