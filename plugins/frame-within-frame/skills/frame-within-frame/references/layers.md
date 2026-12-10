@@ -138,6 +138,22 @@ background and a z-index above the fixed stage, and fade in from a tall
 transparent gradient: they rise over the last frame like a curtain, and the
 flight stops drawing because depth is clamped at its end.
 
+## 7. Walk-in stops (a pinned room you scroll into)
+
+The same trick works inside one room. Generate one wide 16:9 photograph with the
+subjects in clear thirds, pick stops as 1/3-scale crops of it, and make each
+close-up as an edit of its own crop ("re-photograph this exact view as a sharp,
+high-detail close-up; keep composition, positions, colours and light"). The
+VESPERA closet measured 0.998 to 0.999 correlation between crop and close-up.
+
+Pin the section (sticky, about 5.5 screens), draw the wide shot on a canvas by
+a camera of centre and zoom, and draw each feathered close-up over its own rect
+with alpha rising as zoom passes 1.7 to 2.6 near that stop. Keyframe the camera
+hold, walk in, hold, step back to 1.5x, walk in. Show a glass card and gold
+hotspots (given as fractions of the close-up) only while the close-up is fully
+in. On a tall screen aim each stop at its subject (a per-stop x fraction), not
+the crop centre, or the phone lands on a door frame.
+
 ## Reference numbers (ACL NEWS)
 
 | Check | Result |
