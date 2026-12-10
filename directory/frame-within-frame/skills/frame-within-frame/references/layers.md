@@ -109,6 +109,35 @@ everything first:
 
 The smoothness check waits for `is-loading` to clear before it starts.
 
+## 6. Outfit switcher (showcase after the flight)
+
+For a fashion site, a showcase after the flight lets the visitor change what a
+model wears. Generate each model once (3:4, full length, plain studio set), then
+make every other look as an **edit of that photograph**:
+
+```
+Edit this fashion photograph. Change ONLY what she is wearing, to: <LOOK>. Keep
+everything else exactly the same, pixel for pixel: her face, expression, hair,
+skin, body, pose, hands, feet and shoes position, the framing and camera, the
+backdrop, the floor and its reflection, the light and the film grain. Same 3:4
+frame. No text, no logos.
+```
+
+Check the backdrop strips (left and right fifth of the frame, where no garment
+reaches) against the base image: the VESPERA build measured a mean difference of
+1.0 to 1.4 out of 255 across nine edits, so the pose and set line up and a
+top-to-bottom `clip-path` wipe reads as the cloth changing on her. Use a soft
+blur crossfade, not a wipe, when switching to a different model.
+
+Decode every look while the visitor is still in the flight (`requestIdleCallback`
+after `load`), and await the decode before starting a wipe, so a click never
+waits on the network. Three models with four looks each cost 12 images.
+
+Sections after a worldflight sit in a block with `position: relative`, an opaque
+background and a z-index above the fixed stage, and fade in from a tall
+transparent gradient: they rise over the last frame like a curtain, and the
+flight stops drawing because depth is clamped at its end.
+
 ## Reference numbers (ACL NEWS)
 
 | Check | Result |

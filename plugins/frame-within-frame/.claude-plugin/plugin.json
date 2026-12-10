@@ -2,7 +2,7 @@
   "name": "frame-within-frame",
   "displayName": "Frame Within Frame",
   "description": "Scroll-driven infinite-zoom websites from still images. Ships frame-within-frame (Nano Banana 3 outpainting chain, alignment, live canvas flight, smoothness check) and scroll-craft by Nate Herk (MIT), which it builds on.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "AdhiDevX369",
     "url": "https://github.com/AdhiDevX369"

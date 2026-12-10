@@ -188,6 +188,13 @@ depth once to warm the GPU, and only then drop the loader and unlock scrolling.
 Serve 1600 px scenes under 900 px wide. Details in
 [references/layers.md](references/layers.md), section 5.
 
+## 4d. A showcase after the flight
+
+For fashion and product sites: sections can follow the flight and rise over its
+last frame. A try-on showcase makes each extra look an edit of one model
+photograph, so a wipe changes the outfit in place. See
+[references/layers.md](references/layers.md), section 6.
+
 ## 5. Verify
 
 Run the scroll-craft harness for contrast and copy windows, then the
