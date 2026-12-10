@@ -10,6 +10,8 @@ const browser = await chromium.launch({ executablePath: "/Applications/Google Ch
 const page = await browser.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: 1 });
 await page.goto(process.env.URL || "http://localhost:4500/", { waitUntil: "load" });
 await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
+// a page with a preloader holds the flight until every layer is baked
+await page.waitForFunction(() => !document.documentElement.classList.contains("is-loading"), null, { timeout: 120000 });
 await page.waitForTimeout(600);
 fs.mkdirSync(OUT, { recursive: true });
 

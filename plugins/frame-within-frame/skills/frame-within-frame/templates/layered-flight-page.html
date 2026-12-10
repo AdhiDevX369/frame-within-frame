@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en" class="is-loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACL NEWS · Anime news, live from everywhere</title>
+<meta name="description" content="ACL NEWS covers anime as it happens: season premieres, trailer drops, studio announcements and convention floors, checked before they air.">
+<meta name="theme-color" content="#0A0B12">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230A0B12'/><rect x='6' y='9' width='20' height='14' rx='2' fill='none' stroke='%23F5F3FF' stroke-width='1.6'/><circle cx='16' cy='16' r='3.2' fill='%23FF2E5B'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Geist:wght@300..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="scrollcraft.css">
+<style>
+  :root {
+    --sc-canvas:     #0A0B12;
+    --sc-surface:    #141625;
+    --sc-ink:        #F5F3FF;
+    --sc-ink-soft:   #BDBAD0;
+    --sc-accent:     #FF2E5B;
+    --sc-accent-ink: #FFFFFF;
+    --sc-font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+    --sc-font-text:    "Geist", system-ui, sans-serif;
+    --ticker: 44px;
+  }
+  html.is-loading, html.is-loading body { overflow: hidden; }
+
+  /* ── preloader: nothing moves until every scene is decoded and on the GPU ── */
+  .boot {
+    position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; gap: 1.4rem; justify-items: center;
+    background: radial-gradient(80% 70% at 50% 45%, #171A2C 0%, var(--sc-canvas) 70%);
+    transition: opacity .7s ease, visibility 0s linear .7s;
+  }
+  html:not(.is-loading) .boot { opacity: 0; visibility: hidden; }
+  .boot__logo { font-family: var(--sc-font-display); font-size: clamp(3rem, 9vw, 6.5rem); line-height: .9; letter-spacing: .02em; color: var(--sc-ink); }
+  .boot__logo span { color: var(--sc-accent); margin-left: .18em; }
+  .boot__bar { width: min(320px, 70vw); height: 3px; background: rgb(245 243 255 / .14); border-radius: 2px; overflow: hidden; }
+  .boot__bar i { display: block; height: 100%; width: 0; background: var(--sc-accent); transition: width .25s ease; }
+  .boot__txt { margin: 0; font-size: var(--sc-t-xs); letter-spacing: .2em; text-transform: uppercase; color: var(--sc-ink-soft); }
+  .boot__txt b { color: var(--sc-ink); font-weight: 500; }
+  .boot__retry { all: unset; cursor: pointer; display: none; min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--sc-ink-soft); color: var(--sc-ink); font-size: var(--sc-t-sm); border-radius: 2px; }
+  .boot.is-failed .boot__retry { display: inline-flex; align-items: center; }
+
+  /* ── top bar ─────────────────────────────────────────────────────── */
+  .bar {
+    position: fixed; z-index: 400; inset: 0 0 auto 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    padding: clamp(1rem, 2.2vw, 1.6rem) var(--sc-gutter);
+    pointer-events: none;
+  }
+  .bar > * { pointer-events: auto; }
+  .mark { font-family: var(--sc-font-display); font-size: 1.6rem; letter-spacing: .03em; color: var(--sc-ink); text-decoration: none; text-shadow: 0 2px 16px rgb(10 11 18 / .8); }
+  .mark span { color: var(--sc-accent); margin-left: .14em; }
+  .bar__right { display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2rem); }
+  .cta {
+    display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: 0 1.2rem;
+    background: var(--sc-accent); color: var(--sc-accent-ink); text-decoration: none;
+    font-size: var(--sc-t-sm); font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    border-radius: 2px; box-shadow: 0 8px 22px -10px rgb(255 46 91 / .8);
+    transition: background-color .25s ease;
+  }
+  .cta::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #fff; animation: pulse 1.6s ease-in-out infinite; }
+  .cta:hover { background: #FF4C72; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  :is(.cta, .map button, .mark, .paint button, .boot__retry):focus-visible { outline: 2px solid var(--sc-ink); outline-offset: 3px; }
+
+  .map { display: flex; align-items: center; gap: .9rem; }
+  .map__frames { width: 76px; height: 43px; flex: none; overflow: visible; }
+  .map__frames rect { fill: none; stroke: rgb(245 243 255 / .35); stroke-width: 1; vector-effect: non-scaling-stroke; transition: stroke .3s ease; }
+  .map__frames rect.is-here { stroke: var(--sc-ink); }
+  .map__frames rect.is-past { stroke: rgb(245 243 255 / .14); }
+  .map__frames .lens { stroke: var(--sc-accent); stroke-width: 1.6; }
+  .map ol { list-style: none; margin: 0; padding: 0; display: flex; gap: .1rem; }
+  .map button {
+    all: unset; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; padding: 0 .5rem;
+    font-size: var(--sc-t-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--sc-ink-soft);
+    text-shadow: 0 1px 10px rgb(10 11 18 / .9);
+  }
+  .map button[aria-current="true"], .map button:hover { color: var(--sc-ink); }
+  .map__now { display: none; font-size: var(--sc-t-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--sc-ink); }
+
+  /* ── the paint tool: recolour one object in the scene you are in ── */
+  .paint {
+    position: fixed; z-index: 380; right: var(--sc-gutter); top: 50%; translate: 0 -50%;
+    display: grid; justify-items: center; gap: .6rem; padding: .8rem .55rem;
+    background: rgb(10 11 18 / .62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgb(245 243 255 / .14); border-radius: 999px;
+  }
+  .paint__label { writing-mode: vertical-rl; rotate: 180deg; margin: 0 0 .2rem; font-size: var(--sc-t-xs); letter-spacing: .16em; text-transform: uppercase; color: var(--sc-ink-soft); }
+  .paint__label b { color: var(--sc-ink); font-weight: 500; }
+  .paint button {
+    all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 50%; background: var(--c);
+    box-shadow: inset 0 0 0 2px rgb(10 11 18 / .5); display: grid; place-items: center;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .paint button { margin: 9px 0; }
+  .paint button + button { margin-top: -3px; }
+  .paint button:hover { transform: scale(1.12); }
+  .paint button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sc-ink), inset 0 0 0 2px rgb(10 11 18 / .5); }
+  .paint button[data-hex=""] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--sc-ink-soft); color: var(--sc-ink); font-size: 14px; }
+  .paint button[data-hex=""][aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sc-ink); }
+
+  /* ── ticker ───────────────────────────────────────────────────────── */
+  .ticker {
+    position: fixed; z-index: 390; inset: auto 0 0 0; height: var(--ticker); display: flex; align-items: stretch;
+    background: rgb(10 11 18 / .86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid rgb(245 243 255 / .1); font-size: var(--sc-t-sm); overflow: hidden;
+  }
+  .ticker__tag { position: relative; z-index: 1; flex: none; display: flex; align-items: center; padding: 0 1rem 0 var(--sc-gutter); background: var(--sc-accent); color: #fff; font-family: var(--sc-font-display); font-size: 1.15rem; letter-spacing: .06em; }
+  .ticker__run { display: flex; align-items: center; white-space: nowrap; animation: run 60s linear infinite; }
+  .ticker__run span { padding: 0 1.6rem; color: var(--sc-ink); }
+  .ticker__run span::after { content: "◆"; margin-left: 3.2rem; color: var(--sc-accent); font-size: .6em; vertical-align: middle; }
+  @keyframes run { to { transform: translateX(-50%); } }
+
+  /* ── copy ─────────────────────────────────────────────────────────── */
+  .sc-copy--lead, .sc-copy--trail { bottom: calc(var(--ticker) + clamp(2rem, 9vh, 6.5rem)); }
+  .sc-copy--trail { right: calc(var(--sc-gutter) + 64px); }
+  .sc-display { font-weight: 400; letter-spacing: .005em; text-transform: uppercase; }
+  .sc-display em { font-style: normal; color: var(--sc-accent); }
+  .wordmark { font-size: var(--sc-t-xs); letter-spacing: .3em; color: var(--sc-ink-soft); margin: 0 0 1rem; text-transform: uppercase; }
+  .hero h1 { font-size: clamp(2.6rem, 1.2rem + 3.6vw, 5rem); line-height: .95; margin: 0 0 1.2rem; }
+  .sc-copy { max-width: min(30rem, 40vw); }
+  .sc-copy.hero { max-width: min(28rem, 36vw); }
+  .sc-body { color: var(--sc-ink); opacity: .9; line-height: 1.6; }
+  .look h2 { margin: 0 0 .9rem; line-height: .98; }
+  .tag { display: inline-block; font-size: var(--sc-t-xs); letter-spacing: .18em; text-transform: uppercase; color: #fff; background: var(--sc-accent); padding: .3rem .55rem; margin-bottom: .9rem; }
+  .finale h2 { font-size: var(--sc-t-3xl); line-height: .95; margin: 0 0 1rem; }
+  .finale .cta { min-height: 52px; padding: 0 1.5rem; margin-top: .6rem; }
+  .finale small { display: block; margin-top: 1.8rem; font-size: var(--sc-t-xs); color: var(--sc-ink-soft); letter-spacing: .03em; line-height: 1.5; }
+
+  .veil { position: absolute; pointer-events: none; opacity: 0; transition: opacity .1s linear; }
+  .veil--left  { inset: 0 auto 0 0; width: 60vw; background: radial-gradient(120% 80% at 0% 92%, rgb(10 11 18 / .94) 0%, rgb(10 11 18 / .78) 40%, transparent 76%); }
+  .veil--right { inset: 0 0 0 auto; width: 58vw; background: radial-gradient(120% 80% at 100% 92%, rgb(10 11 18 / .94) 0%, rgb(10 11 18 / .78) 40%, transparent 76%); }
+
+  .flight { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 90; background: var(--sc-canvas); display: block; }
+
+  @media (max-width: 760px) {
+    :root { --ticker: 38px; }
+    .map ol { display: none; }
+    .map__now { display: inline; }
+    .map__frames { width: 52px; height: 29px; }
+    .bar .cta { display: none; }
+    .sc-copy, .sc-copy.hero { max-width: none; }
+    .sc-copy--trail { right: var(--sc-gutter); }
+    .hero h1 { font-size: var(--sc-t-2xl); }
+    .finale h2 { font-size: var(--sc-t-2xl); }
+    .paint { top: auto; bottom: calc(var(--ticker) + .8rem); right: auto; left: 50%; translate: -50% 0; grid-auto-flow: column; padding: .3rem .8rem; }
+    .paint__label { writing-mode: horizontal-tb; rotate: none; margin: 0 .3rem 0 0; white-space: nowrap; }
+    .paint button { margin: 0 3px; width: 24px; height: 24px; }
+    .paint button + button { margin-top: 0; }
+    .sc-copy--lead, .sc-copy--trail { bottom: calc(var(--ticker) + 5.4rem); }
+    .veil--left, .veil--right { inset: auto 0 0 0; width: 100%; height: 75vh; background: linear-gradient(0deg, rgb(10 11 18 / .94) 0%, rgb(10 11 18 / .8) 50%, transparent 100%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker__run { animation: none; }
+    .cta::before { animation: none; }
+  }
+</style>
+<link rel="preload" as="image" href="assets/l1.jpg" fetchpriority="high" media="(min-width: 901px)">
+<link rel="preload" as="image" href="assets/l1-m.jpg" fetchpriority="high" media="(max-width: 900px)">
+</head>
+<body>
+
+<div class="boot" role="status" aria-live="polite">
+  <div class="boot__logo">ACL<span>NEWS</span></div>
+  <div class="boot__bar"><i></i></div>
+  <p class="boot__txt">Loading the broadcast <b>0%</b></p>
+  <button class="boot__retry" type="button">Try again</button>
+</div>
+
+<header class="bar">
+  <a class="mark" href="#top" aria-label="ACL NEWS, back to the start">ACL<span>NEWS</span></a>
+  <div class="bar__right">
+    <nav class="map" aria-label="Where you are">
+      <svg class="map__frames" viewBox="0 0 76 43" aria-hidden="true">
+        <rect data-f="0" x="0.5" y="0.5" width="75" height="42"/>
+        <rect data-f="1" x="11" y="6.4" width="54" height="30.4"/>
+        <rect data-f="2" x="18.5" y="10.5" width="39" height="21.9"/>
+        <rect data-f="3" x="24" y="13.6" width="28" height="15.8"/>
+        <rect data-f="4" x="28" y="15.9" width="20" height="11.2"/>
+        <rect data-f="5" x="30.8" y="17.4" width="14.4" height="8.1"/>
+        <rect class="lens" x="0.5" y="0.5" width="75" height="42"/>
+      </svg>
+      <span class="map__now" aria-live="polite">Live</span>
+      <ol>
+        <li><button type="button" data-go="0" aria-current="true">Live</button></li>
+        <li><button type="button" data-go="1">Desk</button></li>
+        <li><button type="button" data-go="2">Road</button></li>
+        <li><button type="button" data-go="3">Culture</button></li>
+        <li><button type="button" data-go="4">Travel</button></li>
+        <li><button type="button" data-go="5">Sign-off</button></li>
+      </ol>
+    </nav>
+    <a class="cta" href="#subscribe">Watch live</a>
+  </div>
+</header>
+
+<aside class="paint" aria-label="Recolour the scene">
+  <p class="paint__label">Paint <b class="paint__what">the taxi</b></p>
+  <button type="button" data-hex="#FF2E5B" style="--c:#FF2E5B" aria-label="Pink" aria-pressed="false"></button>
+  <button type="button" data-hex="#2FD3C4" style="--c:#2FD3C4" aria-label="Teal" aria-pressed="false"></button>
+  <button type="button" data-hex="#8B6CFF" style="--c:#8B6CFF" aria-label="Violet" aria-pressed="false"></button>
+  <button type="button" data-hex="#B8F02A" style="--c:#B8F02A" aria-label="Lime" aria-pressed="false"></button>
+  <button type="button" data-hex="#FF8A1F" style="--c:#FF8A1F" aria-label="Orange" aria-pressed="false"></button>
+  <button type="button" data-hex="" aria-label="Original colour" aria-pressed="true">↺</button>
+</aside>
+
+<div class="ticker" aria-label="Headlines">
+  <span class="ticker__tag">LIVE</span>
+  <div class="ticker__run">
+    <span>Season premieres tracked every day</span><span>Trailer drops reported within the hour</span><span>Studio interviews every Friday</span><span>Convention floors: Anime Expo · Comiket · Annecy</span><span>Streaming and box-office charts</span><span>Voice-cast announcements, verified</span>
+    <span aria-hidden="true">Season premieres tracked every day</span><span aria-hidden="true">Trailer drops reported within the hour</span><span aria-hidden="true">Studio interviews every Friday</span><span aria-hidden="true">Convention floors: Anime Expo · Comiket · Annecy</span><span aria-hidden="true">Streaming and box-office charts</span><span aria-hidden="true">Voice-cast announcements, verified</span>
+  </div>
+</div>
+
+<main id="top" data-sc-mode="worldflight" data-sc-seam="0.02" data-sc-lerp="0.12">
+
+  <div data-sc-world>
+    <div data-sc-segment data-sc-w="1.3" data-sc-waypoint="Live"></div>
+    <div data-sc-segment data-sc-w="1.2" data-sc-waypoint="Desk"></div>
+    <div data-sc-segment data-sc-w="1.2" data-sc-waypoint="Road"></div>
+    <div data-sc-segment data-sc-w="1.2" data-sc-waypoint="Culture"></div>
+    <div data-sc-segment data-sc-w="1.2" data-sc-waypoint="Travel"></div>
+    <div data-sc-segment data-sc-w="1.0" data-sc-waypoint="Sign-off"></div>
+    <canvas class="flight" aria-hidden="true"></canvas>
+  </div>
+
+  <div data-sc-world-copy>
+    <div class="veil veil--right" data-veil="hero"></div>
+    <div class="veil veil--left" data-veil="desk"></div>
+    <div class="veil veil--right" data-veil="road"></div>
+    <div class="veil veil--left" data-veil="culture"></div>
+    <div class="veil veil--right" data-veil="travel"></div>
+    <div class="veil veil--left" data-veil="finale"></div>
+
+    <div class="sc-copy sc-copy--trail hero" data-sc-copy data-sc-window="0 0.075 0 0.6" data-for="hero">
+      <p class="wordmark">ACL NEWS · The anime desk</p>
+      <h1 class="sc-display">Anime news, <em>live from everywhere.</em></h1>
+      <p class="sc-body">Season premieres, trailer drops, studio announcements and convention floors. Reported the hour they happen, checked before they air.</p>
+    </div>
+
+    <div class="sc-copy sc-copy--lead look" data-sc-copy data-sc-window="0.215 0.315" data-for="desk">
+      <span class="tag">The desk</span>
+      <h2 class="sc-display sc-display--md">Checked <em>before it airs.</em></h2>
+      <p class="sc-body">Every announcement is traced back to the studio, the publisher or the official account before it reaches the ticker. No leaks dressed up as news.</p>
+    </div>
+
+    <div class="sc-copy sc-copy--trail look" data-sc-copy data-sc-window="0.385 0.48" data-for="road">
+      <span class="tag">On the road</span>
+      <h2 class="sc-display sc-display--md">Where the fans <em>are.</em></h2>
+      <p class="sc-body">Our reporters cover convention floors and premieres in person, from Anime Expo in Los Angeles to Comiket in Tokyo and the Annecy festival in France.</p>
+    </div>
+
+    <div class="sc-copy sc-copy--lead look" data-sc-copy data-sc-window="0.555 0.65" data-for="culture">
+      <span class="tag">Culture</span>
+      <h2 class="sc-display sc-display--md">The people <em>behind the frame.</em></h2>
+      <p class="sc-body">Long interviews with the directors, background painters, composers and voice actors who make the shows you love.</p>
+    </div>
+
+    <div class="sc-copy sc-copy--trail look" data-sc-copy data-sc-window="0.724 0.82" data-for="travel">
+      <span class="tag">Travel</span>
+      <h2 class="sc-display sc-display--md">The real places <em>on screen.</em></h2>
+      <p class="sc-body">We visit the streets, trains and coastlines that inspired anime backgrounds, and film them for you.</p>
+    </div>
+
+    <div class="sc-copy sc-copy--lead finale" id="subscribe" data-sc-copy data-sc-window="0.88 1 0.3 0" data-for="finale">
+      <h2 class="sc-display">Stay <em>tuned.</em></h2>
+      <p class="sc-body">New stories every day, and a live desk when the big announcements land.</p>
+      <a class="cta" href="#subscribe">Subscribe to ACL NEWS</a>
+      <small>ACL NEWS · Anime news, every day.<br>Scenes are original ACL artwork. Show titles belong to their owners.</small>
+    </div>
+  </div>
+
+  <div data-sc-spacer aria-hidden="true"></div>
+</main>
+
+<script src="scrollcraft.js"></script>
+<script>
+ScrollCraft.mount(document);
+function relayout() { dispatchEvent(new Event('resize')); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const N = 6;
+const WEIGHTS = [1.3, 1.2, 1.2, 1.2, 1.2, 1.0];
+const NAMES = ['Live', 'Desk', 'Road', 'Culture', 'Travel', 'Sign-off'];
+const OBJECT = ['the taxi', 'the blazer', 'the seats', 'the armchair', 'the door', 'the boat'];
+const starts = WEIGHTS.reduce((a, w, i) => (a.push(i ? a[i - 1] + WEIGHTS[i - 1] : 0), a), []);
+
+/* ── the camera (frame-within-frame): every scene holds the next one at the same rect ── */
+const IW = 2720, IH = 1530;
+const RH = 512, RW = RH * IW / IH;
+const RX = 1358 - RW / 2, RY = 764 - RH / 2;
+const r = RH / IH;
+const FX = IW / 2 + (RX + RW / 2 - IW / 2) / (1 - r);
+const FY = IH / 2 + (RY + RH / 2 - IH / 2) / (1 - r);
+const MODEL = [0.24, 0.80, 0.27, 0.24, 0.76, 0.67];
+
+/* ── text that lives inside the world, behind the walls: drawn between a scene and its occluder ──
+   x, y: baseline start in scene pixels (2720 x 1530). Never inside the centre rect. */
+const WORLD = [
+  [{ t: 'LIVE', x: 2000, y: 520, size: 330, color: '#FF2E5B', glow: 'rgba(255,46,91,.55)' }],
+  [{ t: 'ACL', x: 70, y: 860, size: 500, color: '#F5F3FF', glow: 'rgba(120,160,255,.45)' }],
+  [{ t: 'WORLD', x: 1880, y: 860, size: 290, color: '#FFFFFF', a: .92 }],
+  [{ t: 'CULTURE', x: 1860, y: 560, size: 250, color: '#FFF1D6', glow: 'rgba(255,190,90,.35)' }],
+  [{ t: 'TRAVEL', x: 120, y: 880, size: 280, color: '#1E4FA8' }],
+  [{ t: 'ACL', x: 1640, y: 800, size: 470, color: '#9BFFD9', a: .9, glow: 'rgba(80,255,180,.5)' }],
+];
+
+const SMALL = matchMedia('(max-width: 900px)').matches || innerWidth * (devicePixelRatio || 1) <= 1600;
+const SFX = SMALL ? '-m' : '';
+const S = Array.from({ length: N }, () => ({ base: null, obj: null, occ: null }));
+
+const stage = document.querySelector('.flight'), ctx = stage.getContext('2d', { alpha: false });
+let VW = innerWidth, VH = innerHeight, DPR = 1;
+function fit() {
+  VW = innerWidth; VH = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
+  stage.width = Math.round(VW * DPR); stage.height = Math.round(VH * DPR);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+}
+fit(); addEventListener('resize', () => { fit(); lastD = -1; });
+const smooth = t => t * t * (3 - 2 * t);
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+/* ── preload: fetch, decode off the main thread, bake every layer, warm the GPU, then reveal ── */
+function feather(g, w, h) {
+  // the inner scene melts into the frame around it instead of sitting on it
+  g.globalCompositeOperation = 'destination-in';
+  const fx = w * 0.011, fy = h * 0.019;
+  let gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(fx / w, '#000'); gr.addColorStop(1 - fx / w, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(fy / h, '#000'); gr.addColorStop(1 - fy / h, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+}
+function box(d, w, h, ch) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + ch] > 6) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4); x1 = Math.min(w, x1 + 5); y1 = Math.min(h, y1 + 5);
+  return { x0, y0, w: x1 - x0, h: y1 - y0 };
+}
+function build(i, img, matte) {
+  const bw = img.width, bh = img.height, s = S[i];
+  const F = mk(bw, bh), g = F.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  if (i > 0) feather(g, bw, bh);
+  s.base = F; s.k = bw / IW;
+  const M = mk(bw, bh), mg = M.getContext('2d', { willReadFrequently: true });
+  mg.drawImage(matte, 0, 0, bw, bh);
+  const md = mg.getImageData(0, 0, bw, bh).data;
+  const ob = box(md, bw, bh, 0), cb = box(md, bw, bh, 1);
+  if (ob) {
+    const px = g.getImageData(ob.x0, ob.y0, ob.w, ob.h).data, n = ob.w * ob.h;
+    const L = new Float32Array(n), Sa = new Float32Array(n), A = new Uint8ClampedArray(n);
+    for (let p = 0; p < n; p++) {
+      const x = ob.x0 + p % ob.w, y = ob.y0 + (p / ob.w | 0), m = md[(y * bw + x) * 4];
+      const R = px[p * 4] / 255, G = px[p * 4 + 1] / 255, B = px[p * 4 + 2] / 255;
+      const mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 2, dd = mx - mn;
+      L[p] = l; Sa[p] = dd === 0 ? 0 : dd / (1 - Math.abs(2 * l - 1));
+      A[p] = m * px[p * 4 + 3] / 255;
+    }
+    s.obj = { ...ob, L, Sa, A, from: null, to: null, t0: 0, view: mk(ob.w, ob.h), hex: '' };
+  }
+  if (cb) {
+    const a = mk(cb.w, cb.h), ag = a.getContext('2d'), id = ag.createImageData(cb.w, cb.h);
+    for (let y = 0; y < cb.h; y++) for (let x = 0; x < cb.w; x++) id.data[(y * cb.w + x) * 4 + 3] = md[((cb.y0 + y) * bw + cb.x0 + x) * 4 + 1];
+    ag.putImageData(id, 0, 0);
+    s.occ = { ...cb, mask: a, layer: mk(cb.w, cb.h) };
+    bakeOcc(i);
+  }
+}
+/* the wall in front of the text: the scene's own pixels (with any recolour) under the matte */
+function bakeOcc(i) {
+  const s = S[i], c = s.occ; if (!c) return;
+  const g = c.layer.getContext('2d');
+  g.globalCompositeOperation = 'copy'; g.drawImage(s.base, c.x0, c.y0, c.w, c.h, 0, 0, c.w, c.h);
+  g.globalCompositeOperation = 'source-over';
+  if (s.obj && (s.obj.from || s.obj.to)) g.drawImage(s.obj.view, s.obj.x0 - c.x0, s.obj.y0 - c.y0);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(c.mask, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+}
+
+const boot = document.querySelector('.boot'), bar = boot.querySelector('i'), pct = boot.querySelector('b');
+async function bitmap(url) {
+  const res = await fetch(url, { priority: 'high' }); if (!res.ok) throw new Error(url);
+  const blob = await res.blob();
+  return 'createImageBitmap' in window ? createImageBitmap(blob) : new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(blob); });
+}
+async function preload() {
+  boot.classList.remove('is-failed');
+  let done = 0; const total = N + 1;
+  const step = () => { done++; const v = Math.round(done / total * 100); bar.style.width = v + '%'; pct.textContent = v + '%'; };
+  const fonts = (document.fonts ? Promise.all([document.fonts.load('100px Anton'), document.fonts.ready]) : Promise.resolve()).then(step);
+  // scene 1 first, then the rest two at a time, in the order the visitor will reach them
+  const one = async i => { const [img, m] = await Promise.all([bitmap(`assets/l${i + 1}${SFX}.jpg`), bitmap(`assets/m${i + 1}${SFX}.png`)]); build(i, img, m); step(); };
+  await one(0);
+  for (let i = 1; i < N; i += 2) await Promise.all([one(i), i + 1 < N ? one(i + 1) : null]);
+  await fonts;
+  // warm: draw every depth once so each layer is uploaded before the first scroll
+  for (let D = 0; D <= N; D += 0.25) render(D);
+  lastD = -1;
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  scrollTo(0, 0); us = 0;
+  document.documentElement.classList.remove('is-loading');
+  relayout();
+}
+function start() { preload().catch(e => { console.error(e); boot.classList.add('is-failed'); pct.textContent = 'failed'; }); }
+boot.querySelector('.boot__retry').addEventListener('click', start);
+start();
+
+/* scroll to depth, through a monotone cubic so speed never jumps at a join */
+const KU = [0, ...WEIGHTS.map((w, i) => starts[i] + w)], KD = KU.map((_, i) => i);
+const KM = (() => {
+  const d = KU.slice(1).map((u, i) => (KD[i + 1] - KD[i]) / (u - KU[i]));
+  const m = KU.map((_, i) => i === 0 ? d[0] : i === KU.length - 1 ? d[d.length - 1] * 0.4 : (d[i - 1] + d[i]) / 2);
+  for (let i = 0; i < d.length; i++) {
+    const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  return m;
+})();
+function depth(u) {
+  if (u <= 0) return 0;
+  if (u >= KU[KU.length - 1]) return N;
+  let i = 0; while (u > KU[i + 1]) i++;
+  const h = KU[i + 1] - KU[i], t = (u - KU[i]) / h, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * KD[i] + (t3 - 2 * t2 + t) * h * KM[i] + (-2 * t3 + 3 * t2) * KD[i + 1] + (t3 - t2) * h * KM[i + 1];
+}
+
+function view(k, t, still) {
+  const aspect = VW / VH, portrait = aspect < 1, last = k === N - 1;
+  let s, bx, by;
+  if (!last) {
+    s = Math.pow(r, t);
+    bx = FX + (IW / 2 - FX) * s; by = FY + (IH / 2 - FY) * s;
+  } else {
+    s = Math.pow(r, 0.8 * (t - t * t / 2));
+    const px = IW / 2, py = FY + (IH * 0.56 - FY) * smooth(t);
+    bx = px + (IW / 2 - px) * s; by = py + (IH / 2 - py) * s;
+  }
+  let w, h;
+  if (aspect < IW / IH) { h = IH * s; w = h * aspect; } else { w = IW * s; h = w / aspect; }
+  let cx = bx, cy = by;
+  if (!still) {
+    const bump = Math.sin(Math.PI * t) ** 2;
+    const m = MODEL[k] * IW;
+    if (portrait) {
+      if (k === 0) { const e = smooth(t); cx = m * (1 - e) + bx * e; }
+      else if (!last) cx = bx + (m - bx) * 0.92 * bump;
+      else cx = bx + (m - bx) * smooth(t) * 0.8;
+    } else if (!last) cx = bx + (MODEL[k] - 0.5) * IW * 0.05 * bump;
+  } else if (portrait && k === 0) cx = MODEL[0] * IW;
+  const x = Math.min(Math.max(cx - w / 2, 0), IW - w);
+  const y = Math.min(Math.max(cy - h / 2, 0), IH - h);
+  return { x, y, w, h };
+}
+
+/* draw a layer living at (lx, ly, lw, lh) in scene pixels, scene origin at (tx, ty) css px, scale sc */
+function layer(c, lx, ly, lw, lh, tx, ty, sc, op) {
+  const kx = c.width / lw;
+  const sx = Math.max(lx, -tx / sc), sy = Math.max(ly, -ty / sc);
+  const ex = Math.min(lx + lw, (VW - tx) / sc), ey = Math.min(ly + lh, (VH - ty) / sc);
+  if (ex <= sx || ey <= sy) return;
+  ctx.globalAlpha = op;
+  ctx.drawImage(c, (sx - lx) * kx, (sy - ly) * kx, (ex - sx) * kx, (ey - sy) * kx,
+    (tx + sx * sc) * DPR, (ty + sy * sc) * DPR, (ex - sx) * sc * DPR, (ey - sy) * sc * DPR);
+  ctx.globalAlpha = 1;
+}
+function scene(i, tx, ty, sc, op = 1, full = true) {
+  const s = S[i]; if (!s.base) return;
+  layer(s.base, 0, 0, IW, IH, tx, ty, sc, op);
+  if (!full) return;
+  const k = s.k, o = s.obj, c = s.occ;
+  if (o && (o.from || o.to)) layer(o.view, o.x0 / k, o.y0 / k, o.w / k, o.h / k, tx, ty, sc, op);
+  for (const T of WORLD[i]) {
+    const px = T.size * sc * DPR * (VW < VH ? 0.72 : 1); if (px < 3) continue;
+    ctx.save();
+    ctx.globalAlpha = op * (T.a ?? 1);
+    ctx.font = `${px}px Anton, Impact, sans-serif`; ctx.fillStyle = T.color; ctx.textBaseline = 'alphabetic';
+    if (T.glow) { ctx.shadowColor = T.glow; ctx.shadowBlur = 60 * sc * DPR; }
+    ctx.fillText(T.t, (tx + T.x * sc) * DPR, (ty + T.y * sc) * DPR);
+    ctx.restore();
+  }
+  if (c) layer(c.layer, c.x0 / k, c.y0 / k, c.w / k, c.h / k, tx, ty, sc, op);
+}
+
+function render(D) {
+  const k = Math.min(N - 1, Math.floor(D)), t = D - k;
+  ctx.fillStyle = '#0A0B12'; ctx.fillRect(0, 0, stage.width, stage.height);
+  if (reduce) {
+    for (const [i, op] of [[k, 1], [k + 1, smooth(Math.min(1, Math.max(0, (t - 0.8) / 0.2)))]]) {
+      if (i > N - 1 || op <= 0) continue;
+      const v = view(i, 0, true), sc = VW / v.w;
+      scene(i, -v.x * sc, -v.y * sc, sc, op);
+    }
+    return;
+  }
+  const v = view(k, t), sc = VW / v.w;
+  if (k > 0 && t < 0.1) { const f = IW / RW; scene(k - 1, (-RX * f - v.x) * sc, (-RY * f - v.y) * sc, sc * f, 1, false); }
+  scene(k, -v.x * sc, -v.y * sc, sc);
+  let ox = 0, oy = 0, f = 1;
+  for (let j = k + 1; j < N; j++) {
+    ox += RX * f; oy += RY * f; f *= RW / IW;
+    if (IW * f * sc < 3) break;
+    scene(j, (ox - v.x) * sc, (oy - v.y) * sc, sc * f);
+  }
+}
+
+/* ── the paint tool: hue swap inside the matte, lightness kept, a 450 ms crossfade ── */
+function hsl2rgb(h, s, l) {
+  const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h * 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+function hueSat(hex) {
+  const v = parseInt(hex.slice(1), 16), R = (v >> 16 & 255) / 255, G = (v >> 8 & 255) / 255, B = (v & 255) / 255;
+  const mx = Math.max(R, G, B), mn = Math.min(R, G, B), d = mx - mn, l = (mx + mn) / 2;
+  let h = 0;
+  if (d) h = mx === R ? ((G - B) / d + 6) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  return [h / 6, d ? d / (1 - Math.abs(2 * l - 1)) : 0];
+}
+const fading = new Set();
+function paint(i, hex) {
+  const o = S[i].obj; if (!o || o.hex === hex) return;
+  let next = null;
+  if (hex) {
+    const [ht, st] = hueSat(hex), n = o.w * o.h;
+    next = mk(o.w, o.h); const g = next.getContext('2d'), id = g.createImageData(o.w, o.h), d = id.data;
+    for (let p = 0; p < n; p++) {
+      const a = o.A[p]; if (!a) continue;
+      const s = o.Sa[p], s2 = Math.min(1, s * 0.3 + st * Math.min(1, s * 2.4) * 0.8);
+      const [R, G, B] = hsl2rgb(ht, s2, o.L[p]);
+      d[p * 4] = R; d[p * 4 + 1] = G; d[p * 4 + 2] = B; d[p * 4 + 3] = a;
+    }
+    g.putImageData(id, 0, 0);
+  }
+  blend(o, 1);
+  o.from = o.cur || null; o.to = next; o.cur = next; o.hex = hex; o.t0 = performance.now();
+  fading.add(i);
+}
+function blend(o, a) {
+  const g = o.view.getContext('2d');
+  g.clearRect(0, 0, o.w, o.h);
+  if (o.from) { g.globalAlpha = o.to ? 1 : 1 - a; g.drawImage(o.from, 0, 0); }
+  if (o.to) { g.globalAlpha = a; g.drawImage(o.to, 0, 0); }
+  g.globalAlpha = 1;
+}
+function stepFades() {
+  if (!fading.size) return false;
+  const now = performance.now();
+  for (const i of fading) {
+    const o = S[i].obj, a = smooth(Math.min(1, (now - o.t0) / 450));
+    blend(o, a); bakeOcc(i);
+    if (a >= 1) { o.from = null; fading.delete(i); blend(o, 1); bakeOcc(i); }
+  }
+  return true;          // also redraw the frame that finished the fade
+}
+const swatches = [...document.querySelectorAll('.paint button')], what = document.querySelector('.paint__what');
+swatches.forEach(b => b.addEventListener('click', () => { paint(here, b.dataset.hex); syncPaint(); }));
+function syncPaint() {
+  what.textContent = OBJECT[here];
+  const hex = S[here].obj ? S[here].obj.hex : '';
+  swatches.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hex === hex)));
+}
+
+/* ── the map ── */
+const frames = [...document.querySelectorAll('.map__frames rect[data-f]')];
+const lens = document.querySelector('.map__frames .lens');
+const buttons = [...document.querySelectorAll('.map button')];
+const now = document.querySelector('.map__now');
+const boxes = frames.map(r => ({ x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height') }));
+let here = 0, seg = -1;
+function drawMap(D) {
+  const k = Math.min(N - 1, Math.floor(D)), e = k === N - 1 ? 0 : D - k;
+  const a = boxes[k], b = boxes[Math.min(N - 1, k + 1)];
+  const w = a.w * Math.pow(b.w / a.w, e), h = a.h * Math.pow(b.h / a.h, e);
+  const cx = a.x + a.w / 2 + (b.x + b.w / 2 - a.x - a.w / 2) * e, cy = a.y + a.h / 2 + (b.y + b.h / 2 - a.y - a.h / 2) * e;
+  lens.setAttribute('x', (cx - w / 2).toFixed(2)); lens.setAttribute('y', (cy - h / 2).toFixed(2));
+  lens.setAttribute('width', w.toFixed(2)); lens.setAttribute('height', h.toFixed(2));
+  here = Math.min(N - 1, Math.floor(D + 0.08));
+  if (here !== seg) {
+    seg = here;
+    frames.forEach((r, i) => { r.classList.toggle('is-here', i === here); r.classList.toggle('is-past', i < here); });
+    buttons.forEach((bt, i) => bt.setAttribute('aria-current', String(i === here)));
+    now.textContent = NAMES[here];
+    syncPaint();
+  }
+}
+buttons.forEach(bt => bt.addEventListener('click', () => {
+  const i = +bt.dataset.go;
+  const into = i === 0 ? 0 : i === N - 1 ? 0.75 : 0.45;
+  scrollTo({ top: (starts[i] + WEIGHTS[i] * into) * VH, behavior: reduce ? 'auto' : 'smooth' });
+}));
+
+const veils = [...document.querySelectorAll('[data-veil]')].map(v => [v, document.querySelector(`[data-for="${v.dataset.veil}"]`)]);
+function veil() { for (const [v, c] of veils) v.style.opacity = c.style.opacity || '0'; }
+
+/* ── one loop: the camera eases toward the scroll position, frame-rate independent ── */
+let us = scrollY / VH, last = performance.now(), lastD = -1;
+function tick(t_) {
+  const dt = Math.min(64, t_ - last); last = t_;
+  const u = scrollY / VH;
+  us = reduce ? u : us + (u - us) * (1 - Math.exp(-dt / 140));
+  if (Math.abs(u - us) < 1e-5) us = u;
+  const D = depth(us);
+  const fadingNow = stepFades();
+  if (D !== lastD || fadingNow) { render(D); drawMap(D); lastD = D; }
+  veil();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

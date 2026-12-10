@@ -2,7 +2,7 @@
   "name": "frame-within-frame",
   "displayName": "Frame Within Frame",
   "description": "Scroll-driven infinite-zoom websites from still images: generate scenes that hide inside each other with Nano Banana 3 on OpenRouter, then fly through them on scroll on one canvas. Instructions only; builds on Nate Herk's scroll-craft skill.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": {
     "name": "AdhiDevX369",
     "url": "https://github.com/AdhiDevX369"

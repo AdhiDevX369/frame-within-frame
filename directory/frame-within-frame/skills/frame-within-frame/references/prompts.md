@@ -82,3 +82,25 @@ The four openings the reference build used:
 | street around atelier | 0.989 | 0 |
 
 Six generations, about $0.34 in total.
+
+## Anime style (ACL NEWS)
+
+The same rules work for illustration. The ACL NEWS build used an anime
+background-art preamble (in `style-preamble-anime`), the same outpaint prompt
+with "painting" in place of "photograph", and an original recurring reporter
+character. Every join landed at `corr` 0.983 to 0.992 with no rerolls.
+
+## Matte prompt
+
+For the recolour and text-behind-walls layers. Attach the finished scene.
+
+```
+Turn the attached anime painting into a flat segmentation matte. Keep exactly the
+same composition, framing, geometry and object outlines, pixel for pixel; only
+replace the colours. Paint <OCCLUDER> pure white (#FFFFFF). Paint <OBJECT> pure
+red (#FF0000). Paint every other pixel pure black (#000000), including the whole
+central rectangular picture. Flat solid colours only: no shading, no gradients,
+no outlines, no texture, no anti-aliasing halos, no text.
+```
+
+Yellow (#FFFF00) marks a part that is both. See [layers.md](layers.md).

@@ -47,7 +47,8 @@ npm i playwright-core          # only for the smoothness check
 ```
 
 Check the credit before generating: each 2K image costs about $0.055 on Nano
-Banana 3 (observed). Five scenes plus one reroll is about $0.35.
+Banana 3 (observed). Five scenes plus one reroll is about $0.35; six scenes with
+six mattes for the layers in section 4b is about $0.67.
 
 ```bash
 curl -s https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY"
@@ -152,7 +153,39 @@ in [references/camera.md](references/camera.md). The short version:
 | Render the flight to video and scrub it | Browsers cannot seek every frame, so the zoom moves in steps, and switching clips at a join shows a poster frame. This was the first version of the reference build and the owner's verdict was "not smooth". |
 | Stack the images as transformed `<img>` layers with `will-change` | Five 2720px layers at 2x exceed the GPU tile budget: Chrome silently drops tiles and the outer scene disappears. Headless (software) Chrome does not reproduce it, so it shipped once. |
 | A crossfade at the joins | The frames already match; a crossfade only shows two frames that do not. |
-| Text baked into the generated images | Real HTML, always. |
+| Text baked into the generated images | Real HTML, always. World text drawn on the canvas (4b) is decoration and is repeated in the HTML copy. |
+| Load scenes lazily as the visitor reaches them | Each join stutters while the next image decodes. Preload everything first (4c). |
+
+## 4b. Layers: recolour and text behind walls
+
+Optional, and worth it for anything with a brand to show. Each scene gets one
+extra image, a flat **matte**: red for one object the visitor can recolour (a
+taxi, a jacket, a door), white for an occluder in the foreground (a wall, a
+column, a rock). The page draws real headline text in the scene's own pixels
+between the scene and its occluder, so the wall passes in front of the letters
+and both fly through the zoom together. A swatch panel swaps the object's hue
+and keeps its shading.
+
+- Name the object and the occluder in each scene prompt: "a bright solid red
+  boat in the left third", "a dark rock pillar very close to the camera in the
+  right foreground". Never in the centre rect.
+- Make the matte with one edit per scene, fit and pack it with
+  `scripts/matte-fit.py`, and overlay it on the scene before you build.
+- Budget: scenes x 2 images. Six scenes is twelve.
+- Original characters only: do not generate real anime or game characters or
+  real logos into the scenes. The copy can still name real shows.
+
+The prompt, the draw order, the recolour maths and the numbers from the
+reference build are in [references/layers.md](references/layers.md). A working page is [templates/layered-flight-page.html](templates/layered-flight-page.html).
+
+## 4c. Preload before the first frame
+
+Decode everything before the visitor can scroll, or every join stutters while
+the next scene decodes. Fetch every scene and matte, decode with
+`createImageBitmap`, bake every layer, wait for the display font, draw every
+depth once to warm the GPU, and only then drop the loader and unlock scrolling.
+Serve 1600 px scenes under 900 px wide. Details in
+[references/layers.md](references/layers.md), section 5.
 
 ## 5. Verify
 
@@ -181,5 +214,5 @@ browser. And say plainly that a real phone was not tested if it was not.
 
 The build folder (page, five JPGs at quality ~85, the source PNGs, the brief),
 then a short report: the chain and what frame each scene sits in, `corr` for
-each join, rerolls and spend, smoothness numbers, contrast result, GPU check,
+each join, the matte fit for each layer (if 4b was used), rerolls and spend, smoothness numbers, contrast result, GPU check,
 and what was not verified.
